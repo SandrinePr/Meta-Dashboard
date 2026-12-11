@@ -312,6 +312,18 @@ def render_filter_page_sidebar_button(is_active: bool) -> None:
         st.rerun()
 
 
+def render_campaigns_sidebar_button(is_active: bool) -> None:
+    """Open the read-only Meta campaign overview."""
+    if st.button(
+        "Campagnes",
+        type="tertiary" if is_active else "primary",
+        use_container_width=True,
+        key="nav_campaigns",
+    ):
+        st.session_state.dashboard_page = "campaigns"
+        st.rerun()
+
+
 def render_comparison_sidebar_button(is_active: bool) -> None:
     """Open the social competitor comparison page from the sidebar."""
     if st.button(
@@ -381,6 +393,9 @@ def render_sync_result(stats) -> None:
     unavailable = getattr(stats, "posts_marked_unavailable", None)
     if unavailable:
         lines.append(f"Posts niet meer beschikbaar: {unavailable}")
+    campaigns_synced = getattr(stats, "campaigns_synced", None)
+    if campaigns_synced:
+        lines.append(f"Campagnes bijgewerkt: {campaigns_synced}")
     for line in lines:
         st.caption(line)
 
@@ -390,6 +405,9 @@ def render_sync_result(stats) -> None:
             st.error(error)
     else:
         st.success("Synchronisatie voltooid.")
+    campaigns_error = getattr(stats, "campaigns_error", None)
+    if campaigns_error:
+        st.warning(campaigns_error)
 
 
 MIN_QUERY_LENGTH = 3

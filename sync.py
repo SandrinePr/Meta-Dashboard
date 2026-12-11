@@ -38,6 +38,9 @@ def _print_stats(stats) -> None:
     print(f"  Facebook comments bijgewerkt : {stats.facebook_comments_updated}")
     print(f"  Insights bijgewerkt          : {stats.insights_ok}")
     print(f"  Insights mislukt             : {stats.insights_failed}")
+    print(f"  Campagnes bijgewerkt         : {getattr(stats, 'campaigns_synced', 0)}")
+    if getattr(stats, "campaigns_error", None):
+        print(f"  Campagnes                    : {stats.campaigns_error}")
     print("\nTotaal in database:")
     print(f"  Instagram posts   : {totals['instagram_posts']}")
     print(f"  Instagram comments: {totals['instagram_comments']}")

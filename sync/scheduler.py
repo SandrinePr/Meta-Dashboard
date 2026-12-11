@@ -190,6 +190,23 @@ def run_afternoon_comparison() -> None:
     _run_locked("afternoon_comparison", _job)
 
 
+def _sync_campaigns_quietly() -> None:
+    """One campaign read after the evening job. A failure leaves comparison data intact."""
+    try:
+        from meta.client import MetaClient
+        from sync.campaigns import campaigns_synced_today, sync_campaigns
+
+        if campaigns_synced_today():
+            return
+        outcome = sync_campaigns(MetaClient.from_settings())
+        if outcome.error:
+            logger.warning("Campaign sync: %s", outcome.error)
+        else:
+            logger.info("Campaign sync stored %s client campaigns", outcome.campaign_count)
+    except Exception:
+        logger.exception("Campaign sync failed")
+
+
 def run_evening_refresh() -> None:
     from sync.daily_update import daily_slot_complete, run_daily_update
     from sync.thumbnails import cache_missing_thumbnails
@@ -197,21 +214,22 @@ def run_evening_refresh() -> None:
     def _job() -> None:
         if daily_slot_complete(EVENING_SOURCE):
             logger.info("Evening comparison already finished today; skip.")
-            return
-        result = run_daily_update(trigger_source=EVENING_SOURCE)
-        saved = skipped = failed = 0
-        if not result.rate_limited:
-            saved, skipped, failed = cache_missing_thumbnails(recent_first=True, limit=20)
-        logger.info(
-            "Evening comparison status=%s run_id=%s started=%s accounts=%s thumbs saved=%s skipped=%s failed=%s",
-            result.status,
-            result.run_id,
-            result.measured_at,
-            _updated_accounts(result),
-            saved,
-            skipped,
-            failed,
-        )
+        else:
+            result = run_daily_update(trigger_source=EVENING_SOURCE)
+            saved = skipped = failed = 0
+            if not result.rate_limited:
+                saved, skipped, failed = cache_missing_thumbnails(recent_first=True, limit=20)
+            logger.info(
+                "Evening comparison status=%s run_id=%s started=%s accounts=%s thumbs saved=%s skipped=%s failed=%s",
+                result.status,
+                result.run_id,
+                result.measured_at,
+                _updated_accounts(result),
+                saved,
+                skipped,
+                failed,
+            )
+        _sync_campaigns_quietly()
 
     _run_locked("evening_refresh", _job)
 
