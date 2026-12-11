@@ -45,3 +45,9 @@ def apply_comparison_schema(conn: sqlite3.Connection) -> None:
     ensure_columns(conn, "posts", POST_COLUMNS)
     schema_path = Path(__file__).with_name("schema_comparison.sql")
     conn.executescript(schema_path.read_text(encoding="utf-8"))
+    tables = {
+        str(row[0])
+        for row in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+    }
+    if "ad_campaign_snapshots" in tables:
+        ensure_columns(conn, "ad_campaign_snapshots", (("ad_account_name", "TEXT"),))

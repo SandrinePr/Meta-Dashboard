@@ -63,6 +63,8 @@ class SyncStats:
     insights_ok: int = 0
     insights_failed: int = 0
     posts_marked_unavailable: int = 0
+    campaigns_synced: int = 0
+    campaigns_error: str | None = None
     errors: list[str] = field(default_factory=list)
 
     def merge(self, other: "SyncStats") -> None:
@@ -77,6 +79,9 @@ class SyncStats:
         self.insights_ok += other.insights_ok
         self.insights_failed += other.insights_failed
         self.posts_marked_unavailable += other.posts_marked_unavailable
+        self.campaigns_synced += other.campaigns_synced
+        if other.campaigns_error:
+            self.campaigns_error = other.campaigns_error
         self.errors.extend(other.errors)
 
 
@@ -562,13 +567,29 @@ def run_sync(
         stats.posts_marked_unavailable = mark_unavailable_posts(client, conn)
         conn.commit()
 
-    _emit(progress, "Zoekindex opnieuw opbouwen…", 0.97)
+    _emit(progress, "Zoekindex opnieuw opbouwen…", 0.96)
     with get_connection() as conn:
         rebuild_search_index(conn)
         conn.commit()
 
+    _emit(progress, "Campagnes ophalen…", 0.98)
+    _sync_campaigns_safe(client, stats)
+
     _emit(progress, "Synchronisatie voltooid.", 1.0)
     return stats
+
+
+def _sync_campaigns_safe(client: MetaClient, stats: SyncStats) -> None:
+    """Campaign errors stay on the stats object and do not stop the content sync."""
+    try:
+        from sync.campaigns import sync_campaigns
+
+        result = sync_campaigns(client)
+        stats.campaigns_synced = result.campaign_count
+        stats.campaigns_error = result.error
+    except Exception as exc:
+        logger.exception("Campagnesynchronisatie viel buiten de eigen foutafhandeling")
+        stats.campaigns_error = f"Campagnes ophalen mislukt: {exc}"
 
 
 def get_sync_summary() -> dict[str, int | str | None]:

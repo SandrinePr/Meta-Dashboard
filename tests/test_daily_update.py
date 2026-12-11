@@ -207,8 +207,12 @@ def test_evening_job_does_not_run_the_full_sync(tmp_path: Path, monkeypatch) -> 
         "sync.thumbnails.cache_missing_thumbnails",
         lambda **kwargs: called.append(f"thumbs:{kwargs.get('limit')}") or (0, 0, 0),
     )
+    monkeypatch.setattr(
+        "sync.scheduler._sync_campaigns_quietly",
+        lambda: called.append("campaigns"),
+    )
     run_evening_refresh()
-    assert called == [EVENING_SOURCE, "thumbs:20"]
+    assert called == [EVENING_SOURCE, "thumbs:20", "campaigns"]
 
 
 def test_second_page_keeps_the_original_boundary(tmp_path: Path, monkeypatch) -> None:

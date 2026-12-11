@@ -109,3 +109,38 @@ CREATE TABLE IF NOT EXISTS post_thumbnails (
     updated_at TEXT NOT NULL,
     FOREIGN KEY(post_id) REFERENCES posts(id)
 );
+
+-- Read-only Marketing API snapshots. One row per campaign and period.
+-- Missing metrics stay NULL so the UI does not present them as zero.
+CREATE TABLE IF NOT EXISTS ad_campaign_snapshots (
+    campaign_id TEXT NOT NULL,
+    ad_account_id TEXT NOT NULL,
+    ad_account_name TEXT,
+    name TEXT,
+    status TEXT,
+    objective TEXT,
+    currency TEXT,
+    budget_level TEXT,
+    budget_kind TEXT,
+    budget_amount REAL,
+    budget_daily REAL,
+    budget_lifetime REAL,
+    period_start TEXT NOT NULL,
+    period_end TEXT NOT NULL,
+    spend REAL,
+    reach INTEGER,
+    impressions INTEGER,
+    clicks INTEGER,
+    result_value INTEGER,
+    result_label TEXT,
+    matches_client INTEGER NOT NULL DEFAULT 0,
+    synced_at TEXT NOT NULL,
+    PRIMARY KEY (campaign_id, period_start, period_end)
+);
+
+CREATE TABLE IF NOT EXISTS ad_sync_state (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    synced_at TEXT,
+    error_message TEXT,
+    attribution_note TEXT
+);

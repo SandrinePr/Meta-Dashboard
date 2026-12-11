@@ -13,9 +13,11 @@ from db.database import initialize_database
 from search.engine import get_recent_posts, search
 from sync import get_sync_summary, run_sync
 from ui.comparison import PAGE_TITLE, render_comparison_page
+from ui.campaigns import render_campaigns_page
 from ui.components import (
     MIN_QUERY_LENGTH,
     inject_styles,
+    render_campaigns_sidebar_button,
     render_comparison_sidebar_button,
     render_filter_page_sidebar_button,
     render_performance_sidebar_button,
@@ -59,7 +61,12 @@ def main() -> None:
         st.session_state.dashboard_page = "search"
 
     page = st.session_state.dashboard_page
-    title = PAGE_TITLE if page == "comparison" else "Social Media Search Dashboard"
+    if page == "comparison":
+        title = PAGE_TITLE
+    elif page == "campaigns":
+        title = "Campagnes"
+    else:
+        title = "Social Media Search Dashboard"
     st.markdown(
         f'<h1 class="rro-page-title">{title}</h1>',
         unsafe_allow_html=True,
@@ -141,11 +148,14 @@ def main() -> None:
         render_performance_sidebar_button(page == "performance")
         render_filter_page_sidebar_button(page == "search")
         render_comparison_sidebar_button(page == "comparison")
+        render_campaigns_sidebar_button(page == "campaigns")
 
     if page == "performance":
         render_performance_tab()
     elif page == "comparison":
         render_comparison_page()
+    elif page == "campaigns":
+        render_campaigns_page()
     else:
         _render_search_tab()
 
